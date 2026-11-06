@@ -75,7 +75,9 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Form(
                 key: _form,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(widget.reason ?? (_register ? 'Sign up to book rooms and save favorites.' : 'Log in to see your bookings and favorites.'),
+                  Text(
+                      widget.reason ??
+                          (_register ? 'Sign up to book rooms and save favorites.' : 'Log in to see your bookings and favorites.'),
                       style: tBody),
                   const SizedBox(height: 22),
                   if (_register) ...[
@@ -115,9 +117,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         onPressed: () => setState(() => _hide = !_hide),
                       ),
                     ),
-                    validator: (v) => (v ?? '').length < (_register ? 8 : 1)
-                        ? (_register ? 'Use at least 8 characters' : 'Enter your password')
-                        : null,
+                    validator: (v) =>
+                        (v ?? '').length < (_register ? 8 : 1) ? (_register ? 'Use at least 8 characters' : 'Enter your password') : null,
                   ),
                   const SizedBox(height: 24),
                   PrimaryButton(_register ? 'Create account' : 'Log in', loading: _busy, onPressed: _submit),
@@ -127,7 +128,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       onPressed: _busy ? null : () => setState(() => _register = !_register),
                       child: Text(
                         _register ? 'Already have an account? Log in' : 'New here? Create an account',
-                        style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600),
+                        style: const TextStyle(color: C.goldText, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),

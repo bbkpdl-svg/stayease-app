@@ -77,8 +77,7 @@ class NetImage extends StatelessWidget {
     return Image.network(
       url,
       fit: fit,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const ColoredBox(color: Color(0xFFEFE8DA)),
+      loadingBuilder: (context, child, progress) => progress == null ? child : const ColoredBox(color: Color(0xFFEFE8DA)),
       errorBuilder: (context, error, stack) => const DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -129,15 +128,19 @@ class CircleBtn extends StatelessWidget {
     this.size = 40,
     this.color = Colors.white,
     this.iconColor = C.ink,
+    this.label,
   });
   final IconData icon;
+
+  /// Spoken by screen readers and shown as a tooltip; icon-only buttons need one.
+  final String? label;
   final VoidCallback onTap;
   final double size;
   final Color color, iconColor;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final btn = DecoratedBox(
       decoration: BoxDecoration(shape: BoxShape.circle, color: color, boxShadow: softShadow),
       child: Material(
         type: MaterialType.transparency,
@@ -148,6 +151,7 @@ class CircleBtn extends StatelessWidget {
         ),
       ),
     );
+    return label == null ? btn : Tooltip(message: label!, child: Semantics(button: true, label: label, child: btn));
   }
 }
 
@@ -162,22 +166,26 @@ class FavButton extends StatelessWidget {
       listenable: AppState.instance,
       builder: (context, _) {
         final fav = AppState.instance.isFav(id);
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => AppState.instance.toggleFav(id),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: fav ? C.pink : Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: softShadow,
-            ),
-            child: Icon(
-              fav ? Icons.favorite : Icons.favorite_border,
-              size: size * 0.5,
-              color: fav ? Colors.white : C.gold,
+        return Semantics(
+          button: true,
+          label: fav ? 'Remove from favourites' : 'Save to favourites',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => AppState.instance.toggleFav(id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: fav ? C.pink : Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: softShadow,
+              ),
+              child: Icon(
+                fav ? Icons.favorite : Icons.favorite_border,
+                size: size * 0.5,
+                color: fav ? Colors.white : C.goldText,
+              ),
             ),
           ),
         );
@@ -216,9 +224,9 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton(
         style: FilledButton.styleFrom(
           backgroundColor: C.gold,
-          foregroundColor: Colors.white,
+          foregroundColor: C.ink,
           disabledBackgroundColor: const Color(0xFFEBCF9F),
-          disabledForegroundColor: Colors.white,
+          disabledForegroundColor: C.ink,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
@@ -227,7 +235,7 @@ class PrimaryButton extends StatelessWidget {
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: C.ink),
               )
             : Text(label),
       ),
@@ -247,7 +255,7 @@ class PageHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
       child: Row(children: [
         if (back) ...[
-          CircleBtn(Icons.chevron_left, onTap: () => Navigator.of(context).maybePop()),
+          CircleBtn(Icons.chevron_left, label: 'Back', onTap: () => Navigator.of(context).maybePop()),
           const SizedBox(width: 14),
         ],
         Expanded(child: Text(title, style: tH1.copyWith(fontSize: back ? 22 : 28))),
@@ -272,7 +280,7 @@ class EmptyState extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: const BoxDecoration(color: C.goldSoft, shape: BoxShape.circle),
-            child: Icon(icon, color: C.gold, size: 32),
+            child: Icon(icon, color: C.goldText, size: 32),
           ),
           const SizedBox(height: 16),
           Text(title, style: tTitle),

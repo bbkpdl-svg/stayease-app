@@ -49,9 +49,8 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             controller: _pc,
             itemCount: r.images.length,
             onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, i) => (i == 0 && widget.heroTag != null)
-                ? Hero(tag: widget.heroTag!, child: NetImage(r.images[i]))
-                : NetImage(r.images[i]),
+            itemBuilder: (context, i) =>
+                (i == 0 && widget.heroTag != null) ? Hero(tag: widget.heroTag!, child: NetImage(r.images[i])) : NetImage(r.images[i]),
           ),
         ),
         Positioned(
@@ -75,7 +74,8 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             ]),
           ),
         ),
-        Positioned(top: top + 8, left: 16, child: CircleBtn(Icons.chevron_left, onTap: () => Navigator.of(context).maybePop())),
+        Positioned(
+            top: top + 8, left: 16, child: CircleBtn(Icons.chevron_left, label: 'Back', onTap: () => Navigator.of(context).maybePop())),
         Positioned(
           top: imgH - 22,
           left: 0,
@@ -187,7 +187,8 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
             Icons.phone_outlined,
             size: 54,
             color: C.green,
-            iconColor: Colors.white,
+            iconColor: C.ink,
+            label: 'Call the hotel',
             onTap: () => toast(context, 'Calling ${r.hotel.name}… (demo)'),
           ),
           const SizedBox(width: 14),
@@ -211,7 +212,7 @@ class _InfoChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(12)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 16, color: C.gold),
+        Icon(icon, size: 16, color: C.goldText),
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(fontSize: 13, color: C.ink)),
       ]),
@@ -243,7 +244,8 @@ class _AvatarStack extends StatelessWidget {
         for (var i = 0; i < 4; i++)
           Positioned(
             left: i * 22.0,
-            child: _circle(_colors[i], Text(_initials[i], style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600))),
+            child: _circle(
+                _colors[i], Text(_initials[i], style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600))),
           ),
         if (extra > 0)
           Positioned(

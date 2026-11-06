@@ -14,6 +14,8 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int _index = 0;
 
+  static const _labels = ['Home', 'Explore', 'Nearby', 'Settings'];
+
   static const _icons = [
     Icons.home_outlined,
     Icons.search,
@@ -52,20 +54,25 @@ class _ShellState extends State<Shell> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (var i = 0; i < _icons.length; i++)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _index = i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _index == i ? C.goldSoft : Colors.transparent,
-                      boxShadow: _index == i ? softShadow : const [],
+                Semantics(
+                  button: true,
+                  selected: _index == i,
+                  label: _labels[i],
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _index = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _index == i ? C.goldSoft : Colors.transparent,
+                        boxShadow: _index == i ? softShadow : const [],
+                      ),
+                      child: Icon(_icons[i], color: _index == i ? C.goldText : const Color(0xFF6B6B70), size: 26),
                     ),
-                    child: Icon(_icons[i], color: _index == i ? C.gold : const Color(0xFFB0B0B5), size: 26),
                   ),
                 ),
             ],

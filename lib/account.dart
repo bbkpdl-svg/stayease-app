@@ -19,7 +19,8 @@ class NearbyScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('Nearby', trailing: CircleBtn(Icons.search, onTap: () => toast(context, 'Search by map is coming soon'))),
+        PageHeader('Nearby',
+            trailing: CircleBtn(Icons.search, label: 'Search by map', onTap: () => toast(context, 'Search by map is coming soon'))),
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
           child: Row(children: [
@@ -94,7 +95,7 @@ class SettingsScreen extends StatelessWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: C.gold),
+            style: FilledButton.styleFrom(backgroundColor: C.gold, foregroundColor: C.ink),
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
             child: const Text('Save'),
           ),
@@ -120,7 +121,7 @@ class SettingsScreen extends StatelessWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: C.gold),
+            style: FilledButton.styleFrom(backgroundColor: C.gold, foregroundColor: C.ink),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Log out'),
           ),
@@ -144,14 +145,14 @@ class SettingsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 110),
             children: [
-              PageHeader('Setting', trailing: CircleBtn(Icons.edit_outlined, onTap: () => _editName(context))),
+              PageHeader('Setting', trailing: CircleBtn(Icons.edit_outlined, label: 'Edit name', onTap: () => _editName(context))),
               const SizedBox(height: 16),
               Center(
                 child: CircleAvatar(
                   radius: 44,
                   backgroundColor: C.gold,
                   child: Text(s.userName.isEmpty ? '?' : s.userName[0].toUpperCase(),
-                      style: const TextStyle(fontSize: 34, color: Colors.white, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 34, color: C.ink, fontWeight: FontWeight.w600)),
                 ),
               ),
               const SizedBox(height: 14),
@@ -178,7 +179,7 @@ class SettingsScreen extends StatelessWidget {
                         'Show profile to hosts': true,
                       })))),
               if (s.online && s.account == null)
-                _Tile(Icons.login, C.gold, 'Log In / Sign Up', onTap: () => Navigator.of(context).push(fadeRoute(const AuthScreen())))
+                _Tile(Icons.login, C.goldText, 'Log In / Sign Up', onTap: () => Navigator.of(context).push(fadeRoute(const AuthScreen())))
               else
                 _Tile(Icons.logout, C.muted, 'Log Out', onTap: () => _logOut(context)),
             ],
@@ -219,7 +220,7 @@ class _Tile extends StatelessWidget {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
               decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(12)),
-              child: Text('$badge', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600, fontSize: 13)),
+              child: Text('$badge', style: const TextStyle(color: C.goldText, fontWeight: FontWeight.w600, fontSize: 13)),
             ),
           const Icon(Icons.chevron_right, color: C.muted),
         ]),
