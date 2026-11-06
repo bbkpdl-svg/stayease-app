@@ -16,7 +16,7 @@ services:
     rootDir: backend
     buildCommand: npm ci
     # Schema and seed are idempotent, so running them on every start is safe.
-    startCommand: npm run db:init && npm run db:seed && npm start
+    startCommand: node scripts/init-db.js && node scripts/seed.js && node src/server.js
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL

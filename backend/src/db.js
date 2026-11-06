@@ -4,7 +4,15 @@ const { databaseUrl } = require('./config');
 types.setTypeParser(1082, (v) => v);             // DATE    -> 'YYYY-MM-DD' (no timezone shifts)
 types.setTypeParser(1700, (v) => parseFloat(v)); // NUMERIC -> number
 
-const pool = new Pool({ connectionString: databaseUrl });
+if (!databaseUrl) throw new Error('DATABASE_URL is not set');
+
+// Fail fast with a clear error instead of hanging forever when the DB is unreachable.
+// Set DATABASE_SSL=true for hosts that require TLS (e.g. a managed DB's external URL).
+const pool = new Pool({
+  connectionString: databaseUrl,
+  connectionTimeoutMillis: 15000,
+  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+});
 
 async function withTx(fn) {
   const client = await pool.connect();
