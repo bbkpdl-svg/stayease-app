@@ -18,7 +18,10 @@ async function api(method, path, { token, body } = {}) {
   return { status: res.status, data: text ? JSON.parse(text) : null };
 }
 
-const addDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+// Each run books inside its own random future window, so the script can be re-run against the
+// same database without colliding with bookings left by earlier runs.
+const RUN_OFFSET = 100 + Math.floor(Math.random() * 600);
+const addDays = (n) => new Date(Date.now() + (n < 0 ? n : n + RUN_OFFSET) * 86400000).toISOString().slice(0, 10);
 const guest = { name: 'Test Guest', email: 'guest@example.com', phone: '+12345678' };
 const book = (token, roomId, ci, co, extra = {}) =>
   api('POST', '/bookings', { token, body: { roomId, checkIn: ci, checkOut: co, adults: 2, children: 0, rooms: 1, guest, ...extra } });
