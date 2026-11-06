@@ -46,9 +46,8 @@ class Room {
   final List<String>? imageUrls;
 
   String get city => hotel.city;
-  List<String> get images => (imageUrls != null && imageUrls!.isNotEmpty)
-      ? imageUrls!
-      : [for (final p in roomPhotos[id] ?? roomPhotos['sof-twin']!) unsplash(p)];
+  List<String> get images =>
+      (imageUrls != null && imageUrls!.isNotEmpty) ? imageUrls! : [for (final p in roomPhotos[id] ?? roomPhotos['sof-twin']!) unsplash(p)];
 
   factory Room.fromJson(Map<String, dynamic> j, Map<String, Hotel> hotelsById) {
     final h = j['hotel'] as Map<String, dynamic>;
@@ -99,44 +98,50 @@ const sampleHotels = <Hotel>[
   Hotel('larose', 'Hyatt Regency', 'Liverpool Street', 4.5, 141),
 ];
 
-Room _room(String id, int h, String title, String type, double price, double rating,
-        int reviews, int guests, List<String> amenities, String desc) =>
+Room _room(String id, int h, String title, String type, double price, double rating, int reviews, int guests, List<String> amenities,
+        String desc) =>
     Room(
-      id: id, hotel: sampleHotels[h], title: title, type: type, price: price,
-      rating: rating, reviews: reviews, maxGuests: guests,
-      amenities: amenities, description: desc,
+      id: id,
+      hotel: sampleHotels[h],
+      title: title,
+      type: type,
+      price: price,
+      rating: rating,
+      reviews: reviews,
+      maxGuests: guests,
+      amenities: amenities,
+      description: desc,
     );
 
 final sampleRooms = <Room>[
-  _room('sof-twin', 0, 'Twin Room', 'Double Room', 190, 4.5, 10, 2,
-      ['Twin Bed', 'Wifi', 'Parking', 'Pool', 'Breakfast'],
+  _room('sof-twin', 0, 'Twin Room', 'Double Room', 190, 4.5, 10, 2, ['Twin Bed', 'Wifi', 'Parking', 'Pool', 'Breakfast'],
       'A bright, quiet twin room with two plush beds, blackout curtains and a work desk by the window. Ideal for friends or colleagues travelling together, with the Thames Path and the Jubilee line a short walk away.'),
-  _room('sof-suite', 0, 'Luxury Suite', 'Suite', 380, 4.9, 86, 3,
-      ['King Bed', 'Wifi', 'Spa', 'Bathtub', 'Bar', 'Pool'],
+  _room('sof-suite', 0, 'Luxury Suite', 'Suite', 380, 4.9, 86, 3, ['King Bed', 'Wifi', 'Spa', 'Bathtub', 'Bar', 'Pool'],
       'Our signature suite pairs a separate lounge with a deep soaking tub and floor-to-ceiling views of the Canary Wharf skyline. Complimentary evening drinks are served in the club lounge.'),
-  _room('rose-sup', 1, 'Superior Room', 'Double Room', 160, 4.6, 54, 2,
-      ['Queen Bed', 'Wifi', 'Air con', 'TV', 'Breakfast'],
+  _room('rose-sup', 1, 'Superior Room', 'Double Room', 160, 4.6, 54, 2, ['Queen Bed', 'Wifi', 'Air con', 'TV', 'Breakfast'],
       'A warm, light-filled room with a queen bed, solid-wood furniture and French doors that open onto a quiet Soho courtyard. Breakfast is included.'),
-  _room('rose-single', 1, 'Cozy Single', 'Single Room', 95, 4.4, 33, 1,
-      ['Queen Bed', 'Wifi', 'Air con', 'TV'],
+  _room('rose-single', 1, 'Cozy Single', 'Single Room', 95, 4.4, 33, 1, ['Queen Bed', 'Wifi', 'Air con', 'TV'],
       'A compact, well-designed room for solo travellers with a comfortable bed, fast wifi and a rainfall shower, moments from Soho\'s theatres and restaurants.'),
-  _room('bale-fam', 2, 'Garden Family Room', 'Family Room', 240, 4.7, 121, 4,
+  _room(
+      'bale-fam',
+      2,
+      'Garden Family Room',
+      'Family Room',
+      240,
+      4.7,
+      121,
+      4,
       ['Twin Bed', 'King Bed', 'Wifi', 'Pool', 'Kitchen', 'Parking'],
       'Two bedrooms around a leafy garden terrace, with a kids\' corner, a kitchenette and an indoor pool, minutes from the O2 and the cable car across the Thames.'),
-  _room('bale-pool', 2, 'Pool View Suite', 'Suite', 320, 4.8, 77, 2,
-      ['King Bed', 'Wifi', 'Pool', 'Balcony', 'Spa', 'Air con'],
+  _room('bale-pool', 2, 'Pool View Suite', 'Suite', 320, 4.8, 77, 2, ['King Bed', 'Wifi', 'Pool', 'Balcony', 'Spa', 'Air con'],
       'Wake up to sunrise over the Thames from a private balcony, with the O2 right on your doorstep. The suite includes a daybed, a double vanity and an in-room tea and coffee station.'),
-  _room('raf-grand', 3, 'Grand Deluxe', 'Double Room', 290, 4.9, 203, 2,
-      ['King Bed', 'Wifi', 'Bathtub', 'Bar', 'Gym', 'Breakfast'],
+  _room('raf-grand', 3, 'Grand Deluxe', 'Double Room', 290, 4.9, 203, 2, ['King Bed', 'Wifi', 'Bathtub', 'Bar', 'Gym', 'Breakfast'],
       'Regency elegance with modern comfort: high ceilings, a marble bathroom and a turn-down service, steps from Oxford Street and Regent Street. Afternoon tea is included for every stay.'),
-  _room('raf-single', 3, 'Heritage Single', 'Single Room', 175, 4.7, 61, 1,
-      ['Queen Bed', 'Wifi', 'Air con', 'Gym'],
+  _room('raf-single', 3, 'Heritage Single', 'Single Room', 175, 4.7, 61, 1, ['Queen Bed', 'Wifi', 'Air con', 'Gym'],
       'A calm single room decorated in classic oak and linen, with a writing desk and a view over the heritage courtyard.'),
-  _room('larose-fam', 4, 'Riverside Family Room', 'Family Room', 130, 4.5, 40, 4,
-      ['Twin Bed', 'Queen Bed', 'Wifi', 'Parking', 'Balcony'],
+  _room('larose-fam', 4, 'Riverside Family Room', 'Family Room', 130, 4.5, 40, 4, ['Twin Bed', 'Queen Bed', 'Wifi', 'Parking', 'Balcony'],
       'Spacious and relaxed, with a balcony overlooking the City, one queen bed and two twin beds. Walking tours of Spitalfields and Brick Lane can be arranged at reception.'),
-  _room('larose-single', 4, 'Studio Single', 'Single Room', 70, 4.3, 27, 1,
-      ['Queen Bed', 'Wifi', 'Air con', 'TV'],
+  _room('larose-single', 4, 'Studio Single', 'Single Room', 70, 4.3, 27, 1, ['Queen Bed', 'Wifi', 'Air con', 'TV'],
       'A simple, sunny studio a few steps from Old Spitalfields Market. Great value for short stays near Liverpool Street station.'),
 ];
 
@@ -158,8 +163,7 @@ class Quote {
   double get total => subtotal + taxes + kServiceFee;
 }
 
-int nightsBetween(DateTime a, DateTime b) =>
-    DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+int nightsBetween(DateTime a, DateTime b) => DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -170,8 +174,7 @@ String money(num v, {bool cents = false}) => '£${v.toStringAsFixed(cents ? 2 : 
 
 // ---------- state ----------
 
-String _ymd(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String _ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class Account {
   const Account(this.id, this.name, this.email, this.phone, this.role);
@@ -185,9 +188,16 @@ class Account {
 
 class Booking {
   Booking({
-    required this.ref, required this.room, required this.checkIn, required this.checkOut,
-    required this.adults, required this.children, required this.rooms,
-    required this.guestName, required this.total,
+    required this.ref,
+    required this.room,
+    required this.checkIn,
+    required this.checkOut,
+    required this.adults,
+    required this.children,
+    required this.rooms,
+    required this.guestName,
+    required this.total,
+    this.status = 'confirmed',
   });
   final String ref, guestName;
   final Room room;
@@ -195,8 +205,24 @@ class Booking {
   final int adults, children, rooms;
   final double total;
 
+  /// 'confirmed' or 'cancelled' (the server keeps cancelled bookings for history).
+  String status;
+
   int get nights => nightsBetween(checkIn, checkOut);
   int get guests => adults + children;
+  bool get cancelled => status == 'cancelled';
+
+  static DateTime get _today {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  bool get completed => !cancelled && !checkOut.isAfter(_today);
+  bool get inProgress => !cancelled && !checkIn.isAfter(_today) && checkOut.isAfter(_today);
+  bool get upcoming => !cancelled && checkIn.isAfter(_today);
+
+  /// Matches the server rule: guests can cancel only before the check-in date.
+  bool get canCancel => upcoming;
 
   factory Booking.fromJson(Map<String, dynamic> j) {
     final r = j['room'] as Map<String, dynamic>;
@@ -214,8 +240,12 @@ class Booking {
           hotel: Hotel('', h['name'] as String, h['city'] as String, 0, 0),
           title: r['title'] as String,
           type: r['type'] as String,
-          price: 0, rating: 0, reviews: 0, maxGuests: 1,
-          amenities: const [], description: '',
+          price: 0,
+          rating: 0,
+          reviews: 0,
+          maxGuests: 1,
+          amenities: const [],
+          description: '',
           imageUrls: r['image'] == null ? null : [r['image'] as String],
         );
     return Booking(
@@ -228,6 +258,7 @@ class Booking {
       rooms: j['rooms'] as int,
       guestName: (j['guest'] as Map<String, dynamic>)['name'] as String,
       total: ((j['pricing'] as Map<String, dynamic>)['total'] as num).toDouble(),
+      status: (j['status'] as String?) ?? 'confirmed',
     );
   }
 }
@@ -283,8 +314,7 @@ class AppState extends ChangeNotifier {
 
   // ---- auth ----
 
-  Future<void> login(String email, String password) =>
-      _authenticate('/auth/login', {'email': email, 'password': password});
+  Future<void> login(String email, String password) => _authenticate('/auth/login', {'email': email, 'password': password});
 
   Future<void> register({required String name, required String email, required String password, String? phone}) =>
       _authenticate('/auth/register', {'name': name, 'email': email, 'password': password, 'phone': phone});
@@ -333,10 +363,33 @@ class AppState extends ChangeNotifier {
     _favs
       ..clear()
       ..addAll([for (final r in f['rooms'] as List) (r as Map<String, dynamic>)['id'] as String]);
+    await _fetchBookings();
+  }
+
+  Future<void> _fetchBookings() async {
     final b = await api.get('/bookings');
+    final list = [for (final j in b['bookings'] as List) Booking.fromJson(j as Map<String, dynamic>)];
+    // Active stays first (soonest check-in first), then past ones, cancelled last.
+    int rank(Booking x) => x.cancelled ? 2 : (x.completed ? 1 : 0);
+    list.sort((a, b) {
+      final r = rank(a).compareTo(rank(b));
+      if (r != 0) return r;
+      return rank(a) == 0 ? a.checkIn.compareTo(b.checkIn) : b.checkIn.compareTo(a.checkIn);
+    });
     _bookings
       ..clear()
-      ..addAll([for (final j in b['bookings'] as List) Booking.fromJson(j as Map<String, dynamic>)]);
+      ..addAll(list);
+  }
+
+  /// Re-reads bookings from the server (e.g. when opening My bookings or pulling to refresh).
+  Future<void> refreshBookings() async {
+    if (!online || account == null) return;
+    try {
+      await _fetchBookings();
+      notifyListeners();
+    } catch (_) {
+      // keep what we have; the screen still works with the cached list
+    }
   }
 
   void logout() {
@@ -446,8 +499,12 @@ class AppState extends ChangeNotifier {
     await Future<void>.delayed(const Duration(milliseconds: 900));
     final b = Booking(
       ref: 'SE-${100000 + Random().nextInt(900000)}',
-      room: room, checkIn: checkIn, checkOut: checkOut,
-      adults: adults, children: children, rooms: rooms,
+      room: room,
+      checkIn: checkIn,
+      checkOut: checkOut,
+      adults: adults,
+      children: children,
+      rooms: rooms,
       guestName: name,
       total: Quote(room, nightsBetween(checkIn, checkOut), rooms).total,
     );
@@ -457,8 +514,21 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> cancel(String ref) async {
-    if (online && account != null) await api.post('/bookings/$ref/cancel');
-    _bookings.removeWhere((b) => b.ref == ref);
+    if (online && account != null) {
+      try {
+        await api.post('/bookings/$ref/cancel');
+      } on ApiException catch (e) {
+        // Already cancelled elsewhere (or by a double tap): just sync with the server.
+        if (e.status != 409) rethrow;
+        await refreshBookings();
+        if (_bookings.any((b) => b.ref == ref && b.cancelled)) return;
+        rethrow;
+      }
+    }
+    // Keep it in the list, marked cancelled, so the history matches the server.
+    for (final b in _bookings) {
+      if (b.ref == ref) b.status = 'cancelled';
+    }
     notifyListeners();
   }
 }

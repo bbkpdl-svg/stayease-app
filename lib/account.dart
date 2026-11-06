@@ -157,7 +157,9 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 14),
               Center(child: Text(s.userName, style: tH2)),
               const SizedBox(height: 4),
-              Center(child: Text(s.account?.email ?? (s.online ? 'Log in to manage your trips' : 'Offline demo mode'), style: tSmall.copyWith(fontSize: 14))),
+              Center(
+                  child: Text(s.account?.email ?? (s.online ? 'Log in to manage your trips' : 'Offline demo mode'),
+                      style: tSmall.copyWith(fontSize: 14))),
               const SizedBox(height: 28),
               _Tile(Icons.settings, const Color(0xFFF5B38A), 'General Setting',
                   onTap: () => Navigator.of(context).push(fadeRoute(const _SwitchPage('General Setting', {
@@ -176,8 +178,7 @@ class SettingsScreen extends StatelessWidget {
                         'Show profile to hosts': true,
                       })))),
               if (s.online && s.account == null)
-                _Tile(Icons.login, C.gold, 'Log In / Sign Up',
-                    onTap: () => Navigator.of(context).push(fadeRoute(const AuthScreen())))
+                _Tile(Icons.login, C.gold, 'Log In / Sign Up', onTap: () => Navigator.of(context).push(fadeRoute(const AuthScreen())))
               else
                 _Tile(Icons.logout, C.muted, 'Log Out', onTap: () => _logOut(context)),
             ],
@@ -267,8 +268,19 @@ class _SwitchPageState extends State<_SwitchPage> {
 
 // ---------------------------------------------------------------- Bookings
 
-class BookingsScreen extends StatelessWidget {
+class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
+  @override
+  State<BookingsScreen> createState() => _BookingsScreenState();
+}
+
+class _BookingsScreenState extends State<BookingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Always show the server's current view (bookings made or cancelled elsewhere).
+    AppState.instance.refreshBookings();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -277,22 +289,30 @@ class BookingsScreen extends StatelessWidget {
         child: Column(children: [
           const PageHeader('My bookings', back: true),
           Expanded(
-            child: ListenableBuilder(
-              listenable: AppState.instance,
-              builder: (context, _) {
-                final list = AppState.instance.bookings;
-                if (list.isEmpty) {
-                  return const EmptyState(Icons.luggage_outlined, 'No bookings yet', 'Your upcoming stays will show up here.');
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) => Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: _BookingCard(list[i]),
-                  ),
-                );
-              },
+            child: RefreshIndicator(
+              color: C.gold,
+              onRefresh: AppState.instance.refreshBookings,
+              child: ListenableBuilder(
+                listenable: AppState.instance,
+                builder: (context, _) {
+                  final list = AppState.instance.bookings;
+                  if (list.isEmpty) {
+                    return ListView(children: const [
+                      SizedBox(height: 120),
+                      EmptyState(Icons.luggage_outlined, 'No bookings yet', 'Your upcoming stays will show up here.'),
+                    ]);
+                  }
+                  return ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    itemCount: list.length,
+                    itemBuilder: (context, i) => Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _BookingCard(list[i], key: ValueKey(list[i].ref)),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ]),
@@ -301,11 +321,19 @@ class BookingsScreen extends StatelessWidget {
   }
 }
 
-class _BookingCard extends StatelessWidget {
-  const _BookingCard(this.b);
+class _BookingCard extends StatefulWidget {
+  const _BookingCard(this.b, {super.key});
   final Booking b;
+  @override
+  State<_BookingCard> createState() => _BookingCardState();
+}
+
+class _BookingCardState extends State<_BookingCard> {
+  bool _busy = false;
+  Booking get b => widget.b;
 
   Future<void> _cancel(BuildContext context) async {
+    if (_busy) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -321,62 +349,84 @@ class _BookingCard extends StatelessWidget {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
     try {
       await AppState.instance.cancel(b.ref);
+      if (context.mounted) toast(context, 'Booking ${b.ref} cancelled');
     } on ApiException catch (e) {
       if (context.mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final n = DateTime.now();
-    final done = b.checkOut.isBefore(DateTime(n.year, n.month, n.day));
-    return Panel(
-      padding: const EdgeInsets.all(14),
-      child: Column(children: [
-        Row(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(width: 78, height: 78, child: NetImage(b.room.images.first)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(b.room.title, style: tTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 3),
-              Text('${b.room.hotel.name} · ${b.room.city}', style: tSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 6),
-              Text('${fmtDate(b.checkIn)} – ${fmtDate(b.checkOut)}', style: const TextStyle(fontSize: 13, color: C.ink)),
-            ]),
-          ),
-        ]),
-        const Divider(height: 24, color: C.line),
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: done ? C.bg : const Color(0xFFE6F6E8),
-              borderRadius: BorderRadius.circular(10),
+    final (label, fg, bg) = b.cancelled
+        ? ('Cancelled', C.pink, const Color(0xFFFDE8EC))
+        : b.completed
+            ? ('Completed', C.muted, C.bg)
+            : b.inProgress
+                ? ('Checked in', const Color(0xFF2F6FB5), const Color(0xFFE5F0FB))
+                : ('Upcoming', const Color(0xFF3E9B52), const Color(0xFFE6F6E8));
+    return Opacity(
+      opacity: b.cancelled ? 0.6 : 1,
+      child: Panel(
+        padding: const EdgeInsets.all(14),
+        child: Column(children: [
+          Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(width: 78, height: 78, child: NetImage(b.room.images.first)),
             ),
-            child: Text(done ? 'Completed' : 'Upcoming',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: done ? C.muted : const Color(0xFF3E9B52))),
-          ),
-          const SizedBox(width: 10),
-          Text(b.ref, style: tSmall),
-          const Spacer(),
-          Text(money(b.total, cents: true), style: tPrice.copyWith(fontSize: 17)),
-        ]),
-        if (!done)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => _cancel(context),
-              child: const Text('Cancel booking', style: TextStyle(color: C.pink)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(b.room.title, style: tTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 3),
+                Text('${b.room.hotel.name} · ${b.room.city}', style: tSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 6),
+                Text('${fmtDate(b.checkIn)} – ${fmtDate(b.checkOut)}', style: const TextStyle(fontSize: 13, color: C.ink)),
+              ]),
             ),
-          ),
-      ]),
+          ]),
+          const Divider(height: 24, color: C.line),
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+              child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+            ),
+            const SizedBox(width: 10),
+            Text(b.ref, style: tSmall),
+            const Spacer(),
+            Text(money(b.total, cents: true),
+                style: tPrice.copyWith(
+                  fontSize: 17,
+                  decoration: b.cancelled ? TextDecoration.lineThrough : null,
+                )),
+          ]),
+          if (b.canCancel) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 40,
+              child: OutlinedButton(
+                onPressed: _busy ? null : () => _cancel(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: C.pink,
+                  side: const BorderSide(color: C.pink),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _busy
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.pink))
+                    : const Text('Cancel booking'),
+              ),
+            ),
+          ],
+        ]),
+      ),
     );
   }
 }
