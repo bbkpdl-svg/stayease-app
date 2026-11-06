@@ -1,0 +1,93 @@
+// End-to-end check against a running server:  npm start  (other terminal)  then  npm run smoke
+const BASE = process.env.BASE_URL || 'http://localhost:3000/api';
+const ADMIN = { email: process.env.ADMIN_EMAIL || 'admin@stayease.test', password: process.env.ADMIN_PASSWORD || 'ChangeMe123!' };
+
+let failed = 0;
+const check = (name, cond, extra = '') => {
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : `  ${extra}`}`);
+  if (!cond) failed++;
+};
+
+async function api(method, path, { token, body } = {}) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  return { status: res.status, data: text ? JSON.parse(text) : null };
+}
+
+const addDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const guest = { name: 'Test Guest', email: 'guest@example.com', phone: '+12345678' };
+const book = (token, roomId, ci, co, extra = {}) =>
+  api('POST', '/bookings', { token, body: { roomId, checkIn: ci, checkOut: co, adults: 2, children: 0, rooms: 1, guest, ...extra } });
+
+(async () => {
+  check('health', (await api('GET', '/health')).data?.ok === true);
+
+  const all = await api('GET', '/rooms');
+  check('lists 10 rooms', all.data.rooms?.length === 10, JSON.stringify(all.data));
+  check('filter by type + price', (await api('GET', '/rooms?type=Suite&maxPrice=350')).data.rooms.every((r) => r.type === 'Suite' && r.price <= 350));
+  check('invalid sort rejected', (await api('GET', '/rooms?sort=nope')).status === 400);
+
+  const email = `u${Date.now()}@example.com`;
+  const reg = await api('POST', '/auth/register', { body: { name: 'Sam Tester', email, password: 'password123', phone: '+12345678' } });
+  check('register', reg.status === 201 && reg.data.token);
+  check('duplicate email -> 409', (await api('POST', '/auth/register', { body: { name: 'Sam Tester', email, password: 'password123' } })).status === 409);
+  check('wrong password -> 401', (await api('POST', '/auth/login', { body: { email, password: 'wrong-password' } })).status === 401);
+  const token = (await api('POST', '/auth/login', { body: { email, password: 'password123' } })).data.token;
+  check('/auth/me', (await api('GET', '/auth/me', { token })).data.user.email === email);
+  check('bookings need auth', (await api('GET', '/bookings')).status === 401);
+
+  // booking + server-side pricing: 190 x 2 nights = 380, tax 38, fee 12 -> 430
+  const b1 = await book(token, 'sof-twin', addDays(10), addDays(12));
+  check('create booking', b1.status === 201 && b1.data.booking.pricing.total === 430, JSON.stringify(b1.data));
+  check('past dates rejected', (await book(token, 'sof-twin', addDays(-2), addDays(1))).status === 400);
+  check('over capacity rejected', (await book(token, 'rose-single', addDays(10), addDays(11), { adults: 2 })).status === 400);
+  check('my bookings', (await api('GET', '/bookings', { token })).data.bookings.length === 1);
+
+  // inventory: sof-suite has 1 unit
+  const s1 = await book(token, 'sof-suite', addDays(20), addDays(23));
+  const s2 = await book(token, 'sof-suite', addDays(22), addDays(24));
+  check('overlapping booking on last unit -> 409', s1.status === 201 && s2.status === 409, `${s1.status}/${s2.status}`);
+  const s3 = await book(token, 'sof-suite', addDays(23), addDays(25));
+  check('back-to-back stay allowed', s3.status === 201, JSON.stringify(s3.data));
+  const avail = await api('GET', `/rooms/sof-suite/availability?checkIn=${addDays(20)}&checkOut=${addDays(23)}`);
+  check('availability = 0', avail.data.available === 0);
+  check('search hides sold-out room', !(await api('GET', `/rooms?checkIn=${addDays(20)}&checkOut=${addDays(23)}`)).data.rooms.some((r) => r.id === 'sof-suite'));
+
+  // concurrency: 6 parallel requests for the same last unit -> exactly 1 wins
+  const results = await Promise.all(Array.from({ length: 6 }, () => book(token, 'sof-suite', addDays(40), addDays(42))));
+  const wins = results.filter((r) => r.status === 201).length;
+  check('6 parallel bookings, 1 unit -> exactly 1 succeeds', wins === 1, results.map((r) => r.status).join(','));
+
+  // cancel + ownership
+  const other = (await api('POST', '/auth/register', { body: { name: 'Other User', email: `o${Date.now()}@example.com`, password: 'password123' } })).data.token;
+  check("cannot see someone else's booking", (await api('GET', `/bookings/${s1.data.booking.ref}`, { token: other })).status === 404);
+  check("cannot cancel someone else's booking", (await api('POST', `/bookings/${s1.data.booking.ref}/cancel`, { token: other })).status === 404);
+  check('cancel own booking', (await api('POST', `/bookings/${s1.data.booking.ref}/cancel`, { token })).data.booking.status === 'cancelled');
+  check('cancel twice -> 409', (await api('POST', `/bookings/${s1.data.booking.ref}/cancel`, { token })).status === 409);
+  check('freed unit can be rebooked', (await book(token, 'sof-suite', addDays(20), addDays(22))).status === 201);
+
+  // favorites
+  check('add favorite', (await api('PUT', '/favorites/rose-sup', { token })).status === 204);
+  check('favorite unknown room -> 404', (await api('PUT', '/favorites/nope', { token })).status === 404);
+  check('list favorites', (await api('GET', '/favorites', { token })).data.rooms[0]?.id === 'rose-sup');
+  check('remove favorite', (await api('DELETE', '/favorites/rose-sup', { token })).status === 204);
+
+  // admin
+  check('customer blocked from admin', (await api('GET', '/admin/stats', { token })).status === 403);
+  const admin = (await api('POST', '/auth/login', { body: ADMIN })).data?.token;
+  check('admin login', Boolean(admin));
+  check('admin stats', (await api('GET', '/admin/stats', { token: admin })).data.stats.confirmed_bookings >= 1);
+  const created = await api('POST', '/admin/rooms', { token: admin, body: { hotelId: 'bale', title: 'Test Room', type: 'Double Room', price: 99, maxGuests: 2, units: 2, amenities: ['Wifi'] } });
+  check('admin creates room', created.status === 201, JSON.stringify(created.data));
+  const rid = created.data.room.id;
+  check('admin updates price', (await api('PUT', `/admin/rooms/${rid}`, { token: admin, body: { price: 120 } })).data.room.price === 120);
+  check('admin deletes room (soft)', (await api('DELETE', `/admin/rooms/${rid}`, { token: admin })).status === 204);
+  check('deleted room hidden', (await api('GET', `/rooms/${rid}`)).status === 404);
+
+  console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
