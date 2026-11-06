@@ -79,6 +79,15 @@ const book = (token, roomId, ci, co, extra = {}) =>
   check('list favorites', (await api('GET', '/favorites', { token })).data.rooms[0]?.id === 'rose-sup');
   check('remove favorite', (await api('DELETE', '/favorites/rose-sup', { token })).status === 204);
 
+  // account deletion (right to erasure)
+  const gone = await api('POST', '/auth/register', { body: { name: 'Delete Me', email: `d${Date.now()}@example.com`, password: 'password123' } });
+  const goneToken = gone.data.token;
+  await book(goneToken, 'rose-sup', addDays(60), addDays(61));
+  check('delete account needs the password', (await api('DELETE', '/auth/me', { token: goneToken, body: { password: 'wrong-password' } })).status === 401);
+  check('delete own account', (await api('DELETE', '/auth/me', { token: goneToken, body: { password: 'password123' } })).status === 204);
+  check('deleted account cannot log in', (await api('POST', '/auth/login', { body: { email: gone.data.user.email, password: 'password123' } })).status === 401);
+  check('old token stops working', (await api('GET', '/auth/me', { token: goneToken })).status === 401);
+
   // admin
   check('customer blocked from admin', (await api('GET', '/admin/stats', { token })).status === 403);
   const admin = (await api('POST', '/auth/login', { body: ADMIN })).data?.token;

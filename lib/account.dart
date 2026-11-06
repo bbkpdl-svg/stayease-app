@@ -133,6 +133,36 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _deleteAccount(BuildContext context) async {
+    final pw = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('This permanently deletes your account, your bookings and your favourites. It cannot be undone.'),
+          const SizedBox(height: 16),
+          TextField(controller: pw, obscureText: true, autofocus: true, decoration: fieldDecoration('Enter your password')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep account')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.pink),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await AppState.instance.deleteAccount(pw.text);
+      if (context.mounted) toast(context, 'Your account has been deleted');
+    } on ApiException catch (e) {
+      if (context.mounted) toast(context, e.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -181,6 +211,8 @@ class SettingsScreen extends StatelessWidget {
                 _Tile(Icons.login, C.gold, 'Log In / Sign Up', onTap: () => Navigator.of(context).push(fadeRoute(const AuthScreen())))
               else
                 _Tile(Icons.logout, C.muted, 'Log Out', onTap: () => _logOut(context)),
+              if (s.online && s.account != null)
+                _Tile(Icons.delete_forever_outlined, C.pink, 'Delete account', onTap: () => _deleteAccount(context)),
             ],
           );
         },

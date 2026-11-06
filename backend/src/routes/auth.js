@@ -47,4 +47,19 @@ router.patch('/me', requireAuth, async (req, res) => {
   res.json({ user: publicUser(rows[0]) });
 });
 
+// Right to erasure: deletes the account, its bookings and favourites (favourites cascade).
+// The password is asked for again so a stolen token alone cannot wipe an account.
+router.delete('/me', requireAuth, async (req, res) => {
+  const password = v.str(req.body?.password, 'password', { max: 72 });
+  const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
+  const user = rows[0];
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) throw new HttpError(401, 'Incorrect password');
+  if (user.role === 'admin') throw new HttpError(403, 'Admin accounts cannot be deleted from the app');
+  await db.withTx(async (c) => {
+    await c.query('DELETE FROM bookings WHERE user_id = $1', [user.id]);
+    await c.query('DELETE FROM users WHERE id = $1', [user.id]);
+  });
+  res.status(204).end();
+});
+
 module.exports = router;
