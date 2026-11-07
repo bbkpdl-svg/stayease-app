@@ -368,17 +368,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> _fetchBookings() async {
     final b = await api.get('/bookings');
-    final list = [for (final j in b['bookings'] as List) Booking.fromJson(j as Map<String, dynamic>)];
-    // Active stays first (soonest check-in first), then past ones, cancelled last.
-    int rank(Booking x) => x.cancelled ? 2 : (x.completed ? 1 : 0);
-    list.sort((a, b) {
-      final r = rank(a).compareTo(rank(b));
-      if (r != 0) return r;
-      return rank(a) == 0 ? a.checkIn.compareTo(b.checkIn) : b.checkIn.compareTo(a.checkIn);
-    });
+    final all = [for (final j in b['bookings'] as List) Booking.fromJson(j as Map<String, dynamic>)];
     _bookings
       ..clear()
-      ..addAll(list);
+      ..addAll(visibleBookings(all));
   }
 
   /// Re-reads bookings from the server (e.g. when opening My bookings or pulling to refresh).
@@ -521,14 +514,24 @@ class AppState extends ChangeNotifier {
         // Already cancelled elsewhere (or by a double tap): just sync with the server.
         if (e.status != 409) rethrow;
         await refreshBookings();
-        if (_bookings.any((b) => b.ref == ref && b.cancelled)) return;
+        if (!_bookings.any((b) => b.ref == ref)) return;
         rethrow;
       }
     }
-    // Keep it in the list, marked cancelled, so the history matches the server.
-    for (final b in _bookings) {
-      if (b.ref == ref) b.status = 'cancelled';
-    }
+    // The server keeps the cancelled booking for its records; the guest no longer sees it.
+    _bookings.removeWhere((b) => b.ref == ref);
     notifyListeners();
   }
+}
+
+/// What My bookings shows: cancelled bookings are hidden (the server still keeps them),
+/// current and upcoming stays come first by check-in date, then past stays, newest first.
+List<Booking> visibleBookings(Iterable<Booking> all) {
+  int rank(Booking x) => x.completed ? 1 : 0;
+  return all.where((b) => !b.cancelled).toList()
+    ..sort((a, b) {
+      final r = rank(a).compareTo(rank(b));
+      if (r != 0) return r;
+      return rank(a) == 0 ? a.checkIn.compareTo(b.checkIn) : b.checkIn.compareTo(a.checkIn);
+    });
 }

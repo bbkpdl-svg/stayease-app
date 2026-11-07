@@ -43,6 +43,18 @@ void main() {
     expect(b.canCancel, isFalse);
   });
 
+  test('My bookings hides cancelled bookings and lists upcoming stays first', () {
+    Booking b(String ref, String status, DateTime inDay, DateTime outDay) =>
+        Booking.fromJson({..._json(status, inDay, outDay), 'ref': ref});
+    final shown = visibleBookings([
+      b('SE-PAST', 'confirmed', today.subtract(const Duration(days: 5)), today.subtract(const Duration(days: 3))),
+      b('SE-GONE', 'cancelled', tomorrow, later),
+      b('SE-LATER', 'confirmed', later, later.add(const Duration(days: 2))),
+      b('SE-SOON', 'confirmed', tomorrow, later),
+    ]);
+    expect(shown.map((x) => x.ref), ['SE-SOON', 'SE-LATER', 'SE-PAST']);
+  });
+
   test('past booking is completed', () {
     final b = Booking.fromJson(_json('confirmed', today.subtract(const Duration(days: 3)), today));
     expect(b.completed, isTrue);
