@@ -96,7 +96,12 @@ router.post('/:ref/cancel', async (req, res) => {
   if (!row || (row.user_id !== req.user.id && req.user.role !== 'admin')) throw new HttpError(404, 'Booking not found');
   if (row.status === 'cancelled') throw new HttpError(409, 'Booking is already cancelled');
   if (req.user.role !== 'admin' && row.check_in <= v.today()) throw new HttpError(409, 'Bookings can only be cancelled before the check-in date');
-  await db.query(`UPDATE bookings SET status = 'cancelled', cancelled_at = now() WHERE ref = $1`, [row.ref]);
+  // Only flip a still-confirmed booking, so two simultaneous cancels cannot both succeed.
+  const { rowCount } = await db.query(
+    `UPDATE bookings SET status = 'cancelled', cancelled_at = now() WHERE ref = $1 AND status = 'confirmed'`,
+    [row.ref],
+  );
+  if (!rowCount) throw new HttpError(409, 'Booking is already cancelled');
   res.json({ booking: toBooking(await loadBooking(row.ref)) });
 });
 
