@@ -10,12 +10,17 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class BookingDraft {
-  const BookingDraft(this.room, this.checkIn, this.checkOut, this.adults, this.children, this.rooms);
+  const BookingDraft(this.room, this.checkIn, this.checkOut, this.adults, this.children, this.rooms, this.quote);
   final Room room;
   final DateTime checkIn, checkOut;
   final int adults, children, rooms;
+
+  /// The server's price for this stay; null in offline demo mode.
+  final Quote? quote;
   int get nights => nightsBetween(checkIn, checkOut);
-  Quote get quote => Quote(room, nights, rooms);
+
+  /// Room price only. Used offline, where taxes and fees are unknown.
+  double get roomSubtotal => room.price * nights * rooms;
 }
 
 Widget _priceRow(String label, String value, {bool bold = false}) => Padding(
@@ -45,6 +50,10 @@ class _BookingScreenState extends State<BookingScreen> {
   late int _adults;
   int _children = 0, _rooms = 1;
   int? _avail; // free rooms for the chosen dates (null = unknown/offline)
+  Quote? _quote; // server price for the chosen dates and rooms (null = loading, failed or offline)
+  bool _quoteLoading = false;
+  String? _quoteError;
+  int _quoteRequest = 0;
 
   @override
   void initState() {
@@ -54,6 +63,41 @@ class _BookingScreenState extends State<BookingScreen> {
     _out = DateTime(n.year, n.month, n.day + 3);
     _adults = min(2, widget.room.maxGuests);
     _checkAvail();
+    _quoteLoading = _online;
+    _fetchQuote();
+  }
+
+  bool get _online => AppState.instance.online;
+
+  /// Clears the old price and asks the server for a new one.
+  void _loadQuote() {
+    setState(() {
+      _quote = null;
+      _quoteError = null;
+      _quoteLoading = _online;
+    });
+    _fetchQuote();
+  }
+
+  /// Only the latest request is kept, so quick changes to dates or rooms
+  /// never show the price of an earlier choice.
+  Future<void> _fetchQuote() async {
+    final id = ++_quoteRequest;
+    if (!_online) return;
+    try {
+      final q = await AppState.instance.quote(widget.room.id, _in, _out, _rooms);
+      if (!mounted || id != _quoteRequest) return;
+      setState(() {
+        _quote = q;
+        _quoteLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || id != _quoteRequest) return;
+      setState(() {
+        _quoteError = e.message;
+        _quoteLoading = false;
+      });
+    }
   }
 
   int get _guests => _adults + _children;
@@ -77,6 +121,7 @@ class _BookingScreenState extends State<BookingScreen> {
       _avail = null;
     });
     _checkAvail();
+    _loadQuote();
   }
 
   Future<void> _checkAvail() async {
@@ -89,9 +134,11 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   Widget build(BuildContext context) {
     final room = widget.room;
-    final draft = BookingDraft(room, _in, _out, _adults, _children, _rooms);
-    final q = draft.quote;
-    final blocked = _avail != null && _avail! < _rooms;
+    final draft = BookingDraft(room, _in, _out, _adults, _children, _rooms, _quote);
+    final q = _quote;
+    // Online, the guest only continues once they have seen the server's price.
+    final priced = !_online || q != null;
+    final blocked = (_avail != null && _avail! < _rooms) || !priced;
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
@@ -146,16 +193,19 @@ class _BookingScreenState extends State<BookingScreen> {
                     _Counter('Rooms', '${room.maxGuests} guest${room.maxGuests > 1 ? 's' : ''} per room', _rooms,
                         min: 1,
                         canAdd: _rooms < 4,
-                        onChanged: (v) => setState(() {
-                              _rooms = v;
-                              // keep guest count within the new capacity
-                              while (_guests > room.maxGuests * _rooms && _children > 0) {
-                                _children--;
-                              }
-                              while (_guests > room.maxGuests * _rooms && _adults > 1) {
-                                _adults--;
-                              }
-                            })),
+                        onChanged: (v) {
+                          setState(() {
+                            _rooms = v;
+                            // keep guest count within the new capacity
+                            while (_guests > room.maxGuests * _rooms && _children > 0) {
+                              _children--;
+                            }
+                            while (_guests > room.maxGuests * _rooms && _adults > 1) {
+                              _adults--;
+                            }
+                          });
+                          _loadQuote();
+                        }),
                   ]),
                 ),
                 if (_guests >= _capacity)
@@ -163,7 +213,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     padding: const EdgeInsets.only(top: 8, left: 4),
                     child: Text('Maximum capacity for this room reached.', style: tSmall.copyWith(color: C.goldText)),
                   ),
-                if (blocked)
+                if (_avail != null && _avail! < _rooms)
                   Padding(
                     padding: const EdgeInsets.only(top: 10, left: 4),
                     child: Text(
@@ -174,22 +224,18 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ),
                 _label('Price details'),
-                Panel(
-                  child: Column(children: [
-                    _priceRow('${money(room.price)} × ${q.nights} night${q.nights > 1 ? 's' : ''}${_rooms > 1 ? ' × $_rooms rooms' : ''}',
-                        money(q.subtotal, cents: true)),
-                    _priceRow('Taxes (${(kTaxRate * 100).round()}%)', money(q.taxes, cents: true)),
-                    _priceRow('Service fee', money(kServiceFee, cents: true)),
-                    const Divider(height: 22, color: C.line),
-                    _priceRow('Total', money(q.total, cents: true), bold: true),
-                  ]),
-                ),
+                Panel(child: _priceDetails(draft)),
               ]),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: PrimaryButton('Continue · ${money(q.total, cents: true)}',
+            child: PrimaryButton(
+                q != null
+                    ? 'Continue · ${money(q.total, cents: true)}'
+                    : _online
+                        ? 'Continue'
+                        : 'Continue · ${money(draft.roomSubtotal, cents: true)}',
                 onPressed: blocked
                     ? null
                     : () async {
@@ -201,6 +247,47 @@ class _BookingScreenState extends State<BookingScreen> {
         ]),
       ),
     );
+  }
+
+  Widget _priceDetails(BookingDraft d) {
+    final q = _quote;
+    String stayLabel(double nightly, int nights, int rooms) =>
+        '${money(nightly)} × $nights night${nights > 1 ? 's' : ''}${rooms > 1 ? ' × $rooms rooms' : ''}';
+
+    if (q != null) {
+      final pct = (q.taxRate * 1000).round() / 10; // e.g. 0.1 -> 10.0, 0.125 -> 12.5
+      final pctText = pct % 1 == 0 ? pct.toStringAsFixed(0) : pct.toStringAsFixed(1);
+      return Column(children: [
+        _priceRow(stayLabel(q.nightlyPrice, q.nights, q.rooms), money(q.subtotal, cents: true)),
+        _priceRow('Taxes ($pctText%)', money(q.taxes, cents: true)),
+        _priceRow('Service fee', money(q.serviceFee, cents: true)),
+        const Divider(height: 22, color: C.line),
+        _priceRow('Total', money(q.total, cents: true), bold: true),
+      ]);
+    }
+    if (_quoteLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 14),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)),
+          SizedBox(width: 12),
+          Text('Getting the latest price…', style: tSmall),
+        ]),
+      );
+    }
+    if (_quoteError != null) {
+      return Column(children: [
+        Text(_quoteError!, style: tSmall.copyWith(color: C.pink), textAlign: TextAlign.center),
+        TextButton(onPressed: _loadQuote, child: const Text('Try again', style: TextStyle(color: C.goldText))),
+      ]);
+    }
+    // Offline demo: only the server knows taxes and fees.
+    return Column(children: [
+      _priceRow(stayLabel(d.room.price, d.nights, d.rooms), money(d.roomSubtotal, cents: true)),
+      _priceRow('Taxes & fees', 'Shown when online'),
+      const Divider(height: 22, color: C.line),
+      _priceRow('Total before taxes & fees', money(d.roomSubtotal, cents: true), bold: true),
+    ]);
   }
 
   Widget _dateCell(String label, DateTime d, {bool end = false}) => Column(
@@ -371,10 +458,14 @@ class _GuestDetailsScreenState extends State<GuestDetailsScreen> {
                   _label('Summary'),
                   Panel(
                     child: Column(children: [
-                      _priceRow('${d.room.title} · ${d.nights} night${d.nights > 1 ? 's' : ''}', money(d.quote.subtotal, cents: true)),
-                      _priceRow('Taxes & fees', money(d.quote.taxes + kServiceFee, cents: true)),
+                      _priceRow('${d.room.title} · ${d.nights} night${d.nights > 1 ? 's' : ''}',
+                          money(d.quote?.subtotal ?? d.roomSubtotal, cents: true)),
+                      _priceRow('Taxes & fees',
+                          d.quote == null ? 'Shown when online' : money(d.quote!.taxes + d.quote!.serviceFee, cents: true)),
                       const Divider(height: 22, color: C.line),
-                      _priceRow('Total', money(d.quote.total, cents: true), bold: true),
+                      _priceRow(d.quote == null ? 'Total before taxes & fees' : 'Total',
+                          money(d.quote?.total ?? d.roomSubtotal, cents: true),
+                          bold: true),
                     ]),
                   ),
                 ]),

@@ -43,9 +43,18 @@ const book = (token, roomId, ci, co, extra = {}) =>
   check('/auth/me', (await api('GET', '/auth/me', { token })).data.user.email === email);
   check('bookings need auth', (await api('GET', '/bookings')).status === 401);
 
-  // booking + server-side pricing: 190 x 2 nights = 380, tax 38, fee 12 -> 430
+  // quote before booking: 190 x 2 nights = 380, tax 38, fee 12 -> 430 (2 rooms: 760, 76, 12 -> 848)
+  const q1 = await api('GET', `/rooms/sof-twin/quote?checkIn=${addDays(10)}&checkOut=${addDays(12)}`);
+  check('quote', q1.status === 200 && q1.data.quote.subtotal === 380 && q1.data.quote.taxes === 38
+    && q1.data.quote.serviceFee === 12 && q1.data.quote.total === 430, JSON.stringify(q1.data));
+  const q2 = await api('GET', `/rooms/sof-twin/quote?checkIn=${addDays(10)}&checkOut=${addDays(12)}&rooms=2`);
+  check('quote for 2 rooms', q2.data.quote?.total === 848, JSON.stringify(q2.data));
+  check('quote past dates rejected', (await api('GET', `/rooms/sof-twin/quote?checkIn=${addDays(-2)}&checkOut=${addDays(1)}`)).status === 400);
+  check('quote unknown room -> 404', (await api('GET', `/rooms/nope/quote?checkIn=${addDays(10)}&checkOut=${addDays(12)}`)).status === 404);
+
+  // booking + server-side pricing matches the quote
   const b1 = await book(token, 'sof-twin', addDays(10), addDays(12));
-  check('create booking', b1.status === 201 && b1.data.booking.pricing.total === 430, JSON.stringify(b1.data));
+  check('create booking at the quoted total', b1.status === 201 && b1.data.booking.pricing.total === q1.data.quote.total, JSON.stringify(b1.data));
   check('past dates rejected', (await book(token, 'sof-twin', addDays(-2), addDays(1))).status === 400);
   check('over capacity rejected', (await book(token, 'rose-single', addDays(10), addDays(11), { adults: 2 })).status === 400);
   check('my bookings', (await api('GET', '/bookings', { token })).data.bookings.length === 1);

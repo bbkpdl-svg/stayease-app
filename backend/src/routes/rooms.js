@@ -2,6 +2,7 @@ const router = require('express').Router();
 const db = require('../db');
 const { HttpError } = require('../errors');
 const { availabilityExpr, toRoom, ROOM_SELECT } = require('../sql');
+const { priceStay, parseStay } = require('../pricing');
 const v = require('../validate');
 
 const SORTS = {
@@ -63,6 +64,17 @@ router.get('/:id/availability', async (req, res) => {
   );
   if (!rows[0]) throw new HttpError(404, 'Room not found');
   res.json({ roomId: req.params.id, checkIn: ci, checkOut: co, ...rows[0] });
+});
+
+// GET /api/rooms/:id/quote?checkIn=&checkOut=&rooms=
+// The price breakdown the app shows before booking, from the same code that prices bookings.
+router.get('/:id/quote', async (req, res) => {
+  const stay = parseStay(req.query);
+  const { rows } = await db.query('SELECT price FROM rooms WHERE id = $1 AND active', [req.params.id]);
+  if (!rows[0]) throw new HttpError(404, 'Room not found');
+  res.json({
+    quote: { roomId: req.params.id, checkIn: stay.checkIn, checkOut: stay.checkOut, ...priceStay(Number(rows[0].price), stay.nights, stay.rooms) },
+  });
 });
 
 module.exports = router;

@@ -26,6 +26,7 @@ If a stray `node_modules` folder came with the download, delete it before `npm i
 | GET | /hotels, /hotels/:id | - | |
 | GET | /rooms | - | `type, city, q, minPrice, maxPrice, guests, checkIn, checkOut, sort` (recommended, price_asc, price_desc, rating). With dates, sold-out rooms are hidden |
 | GET | /rooms/:id, /rooms/:id/availability?checkIn=&checkOut= | - | |
+| GET | /rooms/:id/quote?checkIn=&checkOut=&rooms= | - | price breakdown before booking: `{ quote: { nights, rooms, nightlyPrice, subtotal, taxRate, taxes, serviceFee, total, ... } }` |
 | POST | /bookings | user | `{ roomId, checkIn, checkOut, adults, children, rooms, guest:{name,email,phone}, notes, paymentMethod }` |
 | GET | /bookings, /bookings/:ref | user | own bookings only |
 | POST | /bookings/:ref/cancel | user | before check-in (admins any time) |
@@ -39,6 +40,7 @@ Send `Authorization: Bearer <token>`. Dates are `YYYY-MM-DD`. Errors look like `
 - **No double booking:** each room type has `units`. A booking locks the room row (`SELECT ... FOR UPDATE`) inside a transaction,
   then checks the peak nightly occupancy for the requested dates. Back-to-back stays are fine; parallel requests for the last unit
   produce exactly one success (covered by the smoke test).
-- **Pricing is server-side:** nights x price x rooms, +10% tax, +$12 service fee (same as the Flutter app). Client totals are ignored.
+- **Pricing is server-side:** nights x price x rooms, +10% tax, +12 service fee, all in `src/pricing.js` (rates in `src/config.js`).
+  The app shows the breakdown from `/rooms/:id/quote` and never calculates prices itself. Client totals are ignored.
 - Payment is not integrated: `paymentMethod` is only recorded. Add Stripe or similar before real use.
 - Change the seeded admin password (`ADMIN_PASSWORD`) and use a long random `JWT_SECRET`. Set `CORS_ORIGIN` to your real origin in production.
