@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -328,22 +329,38 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The login token is a credential, so it lives in the platform's encrypted store
+  /// (Android Keystore, Windows Credential Manager), not in plain shared_preferences.
+  static const _secure = FlutterSecureStorage();
+  static const _tokenKey = 'token';
+
   Future<void> _saveToken(String? token) async {
     try {
-      final p = await SharedPreferences.getInstance();
       if (token == null) {
-        await p.remove('token');
+        await _secure.delete(key: _tokenKey);
       } else {
-        await p.setString('token', token);
+        await _secure.write(key: _tokenKey, value: token);
       }
     } catch (_) {}
+  }
+
+  /// Reads the saved token, moving one left in shared_preferences by an older
+  /// version of the app into secure storage and deleting the plain copy.
+  Future<String?> _readToken() async {
+    final t = await _secure.read(key: _tokenKey);
+    if (t != null) return t;
+    final p = await SharedPreferences.getInstance();
+    final legacy = p.getString(_tokenKey);
+    if (legacy == null) return null;
+    await _secure.write(key: _tokenKey, value: legacy);
+    await p.remove(_tokenKey);
+    return legacy;
   }
 
   /// Re-uses the saved login after an app restart.
   Future<void> _restoreSession() async {
     try {
-      final p = await SharedPreferences.getInstance();
-      final t = p.getString('token');
+      final t = await _readToken();
       if (t == null) return;
       api.token = t;
       final d = await api.get('/auth/me');
