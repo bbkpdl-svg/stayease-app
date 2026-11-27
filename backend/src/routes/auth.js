@@ -44,6 +44,7 @@ router.patch('/me', requireAuth, async (req, res) => {
   const name = v.str(req.body.name, 'name', { min: 2, max: 100 });
   const phone = v.str(req.body.phone, 'phone', { optional: true, max: 30 });
   const { rows } = await db.query('UPDATE users SET name=$1, phone=$2 WHERE id=$3 RETURNING *', [name, phone, req.user.id]);
+  if (!rows[0]) throw new HttpError(401, 'Account no longer exists'); // deleted mid-request
   res.json({ user: publicUser(rows[0]) });
 });
 
