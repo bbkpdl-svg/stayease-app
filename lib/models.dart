@@ -152,16 +152,35 @@ List<Room> allRooms = sampleRooms;
 
 // ---------- pricing & dates ----------
 
-const kTaxRate = 0.10;
-const kServiceFee = 12.0;
-
+/// Price breakdown for a stay, as calculated by the server (GET /rooms/:id/quote).
+/// The app never works out taxes or fees itself, so this always matches what a booking costs.
 class Quote {
-  const Quote(this.room, this.nights, this.rooms);
-  final Room room;
+  const Quote({
+    required this.nights,
+    required this.rooms,
+    required this.nightlyPrice,
+    required this.subtotal,
+    required this.taxRate,
+    required this.taxes,
+    required this.serviceFee,
+    required this.total,
+  });
   final int nights, rooms;
-  double get subtotal => room.price * nights * rooms;
-  double get taxes => subtotal * kTaxRate;
-  double get total => subtotal + taxes + kServiceFee;
+  final double nightlyPrice, subtotal, taxRate, taxes, serviceFee, total;
+
+  factory Quote.fromJson(Map<String, dynamic> j) {
+    double d(String k) => (j[k] as num).toDouble();
+    return Quote(
+      nights: j['nights'] as int,
+      rooms: j['rooms'] as int,
+      nightlyPrice: d('nightlyPrice'),
+      subtotal: d('subtotal'),
+      taxRate: d('taxRate'),
+      taxes: d('taxes'),
+      serviceFee: d('serviceFee'),
+      total: d('total'),
+    );
+  }
 }
 
 int nightsBetween(DateTime a, DateTime b) => DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
@@ -478,6 +497,14 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// The server's price breakdown for the stay, or null in offline demo mode.
+  /// Throws [ApiException] when the server is reachable but refuses the request.
+  Future<Quote?> quote(String roomId, DateTime checkIn, DateTime checkOut, int rooms) async {
+    if (!online) return null;
+    final d = await api.get('/rooms/$roomId/quote?checkIn=${_ymd(checkIn)}&checkOut=${_ymd(checkOut)}&rooms=$rooms');
+    return Quote.fromJson(d['quote'] as Map<String, dynamic>);
+  }
+
   /// Ids of rooms free for the dates, or null when offline / unknown (= don't filter).
   Future<Set<String>?> availableRoomIds(DateTime checkIn, DateTime checkOut) async {
     if (!online) return null;
@@ -520,6 +547,7 @@ class AppState extends ChangeNotifier {
       return b;
     }
     // Offline demo: simulate the round trip and keep the booking in memory.
+    // Taxes and fees are only known to the server, so the demo records the room price alone.
     await Future<void>.delayed(const Duration(milliseconds: 900));
     final b = Booking(
       ref: 'SE-${100000 + Random().nextInt(900000)}',
@@ -530,7 +558,7 @@ class AppState extends ChangeNotifier {
       children: children,
       rooms: rooms,
       guestName: name,
-      total: Quote(room, nightsBetween(checkIn, checkOut), rooms).total,
+      total: room.price * nightsBetween(checkIn, checkOut) * rooms,
     );
     _bookings.insert(0, b);
     notifyListeners();

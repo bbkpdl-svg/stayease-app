@@ -4,7 +4,7 @@ const db = require('../db');
 const { requireAuth } = require('../auth');
 const { HttpError } = require('../errors');
 const { availabilityExpr, BOOKING_SELECT, toBooking } = require('../sql');
-const { taxRate, serviceFee, maxNights } = require('../config');
+const { priceStay, parseStay } = require('../pricing');
 const v = require('../validate');
 
 router.use(requireAuth);
@@ -18,16 +18,10 @@ async function loadBooking(ref) {
 router.post('/', async (req, res) => {
   const b = req.body || {};
   const roomId = v.str(b.roomId, 'roomId');
-  const checkIn = v.parseDate(b.checkIn, 'checkIn');
-  const checkOut = v.parseDate(b.checkOut, 'checkOut');
-  const nights = v.nightsBetween(checkIn, checkOut);
-  if (checkIn < v.today()) throw new HttpError(400, 'checkIn cannot be in the past');
-  if (nights < 1) throw new HttpError(400, 'checkOut must be after checkIn');
-  if (nights > maxNights) throw new HttpError(400, `Stays are limited to ${maxNights} nights`);
+  const { checkIn, checkOut, nights, rooms: roomsCount } = parseStay(b);
 
   const adults = v.int(b.adults, 'adults', { min: 1, max: 16 });
   const children = v.int(b.children, 'children', { min: 0, max: 16, def: 0 });
-  const roomsCount = v.int(b.rooms, 'rooms', { min: 1, max: 4, def: 1 });
   const guest = b.guest || {};
   const guestName = v.str(guest.name, 'guest.name', { min: 2, max: 100 });
   const guestEmail = v.email(guest.email, 'guest.email');
@@ -57,9 +51,7 @@ router.post('/', async (req, res) => {
           throw new HttpError(409, available > 0 ? `Only ${available} room(s) left for those dates` : 'Sold out for those dates');
         }
 
-        const subtotal = v.round2(room.price * nights * roomsCount);
-        const taxes = v.round2(subtotal * taxRate);
-        const total = v.round2(subtotal + taxes + serviceFee);
+        const { subtotal, taxes, serviceFee, total } = priceStay(Number(room.price), nights, roomsCount);
         const ref = `SE-${crypto.randomInt(100000, 1000000)}`;
         await c.query(
           `INSERT INTO bookings (ref, user_id, room_id, check_in, check_out, adults, children, rooms_count,
