@@ -78,10 +78,16 @@ router.put('/rooms/:id', async (req, res) => {
   const keys = Object.keys(f);
   if (!keys.length) throw new HttpError(400, 'Nothing to update');
   const sets = keys.map((k, i) => `${COLUMNS[k] || k} = $${i + 1}`);
-  const { rowCount } = await db.query(
-    `UPDATE rooms SET ${sets.join(', ')} WHERE id = $${keys.length + 1}`,
-    [...keys.map((k) => f[k]), req.params.id],
-  );
+  let rowCount;
+  try {
+    ({ rowCount } = await db.query(
+      `UPDATE rooms SET ${sets.join(', ')} WHERE id = $${keys.length + 1}`,
+      [...keys.map((k) => f[k]), req.params.id],
+    ));
+  } catch (e) {
+    if (e.code === '23503') throw new HttpError(400, 'Unknown hotelId');
+    throw e;
+  }
   if (!rowCount) throw new HttpError(404, 'Room not found');
   const { rows } = await db.query(`${ROOM_SELECT} WHERE r.id = $1`, [req.params.id]);
   res.json({ room: toRoom(rows[0]) });
