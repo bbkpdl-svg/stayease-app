@@ -128,7 +128,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(20)),
                       child: Text('${draft.nights} night${draft.nights > 1 ? 's' : ''}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.gold)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.goldText)),
                     ),
                     Expanded(child: _dateCell('Check-out', _out, end: true)),
                   ]),
@@ -137,32 +137,31 @@ class _BookingScreenState extends State<BookingScreen> {
                 Panel(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Column(children: [
-                    _Counter('Adults', 'Age 13+', _adults, min: 1,
-                        canAdd: _guests < _capacity,
-                        onChanged: (v) => setState(() => _adults = v)),
+                    _Counter('Adults', 'Age 13+', _adults,
+                        min: 1, canAdd: _guests < _capacity, onChanged: (v) => setState(() => _adults = v)),
                     const Divider(height: 1, color: C.line),
-                    _Counter('Children', 'Age 0–12', _children, min: 0,
-                        canAdd: _guests < _capacity && _children < 4,
-                        onChanged: (v) => setState(() => _children = v)),
+                    _Counter('Children', 'Age 0–12', _children,
+                        min: 0, canAdd: _guests < _capacity && _children < 4, onChanged: (v) => setState(() => _children = v)),
                     const Divider(height: 1, color: C.line),
-                    _Counter('Rooms', '${room.maxGuests} guest${room.maxGuests > 1 ? 's' : ''} per room', _rooms, min: 1,
+                    _Counter('Rooms', '${room.maxGuests} guest${room.maxGuests > 1 ? 's' : ''} per room', _rooms,
+                        min: 1,
                         canAdd: _rooms < 4,
                         onChanged: (v) => setState(() {
-                          _rooms = v;
-                          // keep guest count within the new capacity
-                          while (_guests > room.maxGuests * _rooms && _children > 0) {
-                            _children--;
-                          }
-                          while (_guests > room.maxGuests * _rooms && _adults > 1) {
-                            _adults--;
-                          }
-                        })),
+                              _rooms = v;
+                              // keep guest count within the new capacity
+                              while (_guests > room.maxGuests * _rooms && _children > 0) {
+                                _children--;
+                              }
+                              while (_guests > room.maxGuests * _rooms && _adults > 1) {
+                                _adults--;
+                              }
+                            })),
                   ]),
                 ),
                 if (_guests >= _capacity)
                   Padding(
                     padding: const EdgeInsets.only(top: 8, left: 4),
-                    child: Text('Maximum capacity for this room reached.', style: tSmall.copyWith(color: C.gold)),
+                    child: Text('Maximum capacity for this room reached.', style: tSmall.copyWith(color: C.goldText)),
                   ),
                 if (blocked)
                   Padding(
@@ -216,8 +215,7 @@ class _BookingScreenState extends State<BookingScreen> {
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter(this.title, this.sub, this.value,
-      {required this.min, required this.canAdd, required this.onChanged});
+  const _Counter(this.title, this.sub, this.value, {required this.min, required this.canAdd, required this.onChanged});
   final String title, sub;
   final int value, min;
   final bool canAdd;
@@ -321,7 +319,9 @@ class _GuestDetailsScreenState extends State<GuestDetailsScreen> {
               child: Form(
                 key: _form,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${fmtDate(d.checkIn)} – ${fmtDate(d.checkOut)} · ${d.adults + d.children} guest${d.adults + d.children > 1 ? 's' : ''}', style: tSmall),
+                  Text(
+                      '${fmtDate(d.checkIn)} – ${fmtDate(d.checkOut)} · ${d.adults + d.children} guest${d.adults + d.children > 1 ? 's' : ''}',
+                      style: tSmall),
                   _label('Contact'),
                   TextFormField(
                     controller: _name,
@@ -416,7 +416,7 @@ class _PayTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: C.gold, size: 22),
+            child: Icon(icon, color: C.goldText, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -469,7 +469,8 @@ class ConfirmationScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(20)),
-                  child: Text('Reference  ${b.ref}', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                  child: Text('Reference  ${b.ref}',
+                      style: const TextStyle(color: C.goldText, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                 ),
                 const SizedBox(height: 26),
                 Panel(
@@ -504,8 +505,7 @@ class ConfirmationScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              PrimaryButton('View my bookings',
-                  onPressed: () => Navigator.of(context).pushReplacement(fadeRoute(const BookingsScreen()))),
+              PrimaryButton('View my bookings', onPressed: () => Navigator.of(context).pushReplacement(fadeRoute(const BookingsScreen()))),
               TextButton(
                 onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
                 child: const Text('Back to home', style: TextStyle(color: C.muted, fontSize: 15)),

@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
               Icon(Icons.search, color: C.muted),
               SizedBox(width: 12),
               Expanded(child: Text('Where do you want to stay?', style: TextStyle(color: C.muted, fontSize: 15))),
-              Icon(Icons.tune_rounded, color: C.gold),
+              Icon(Icons.tune_rounded, color: C.goldText),
             ]),
           ),
           const SizedBox(height: 28),
@@ -53,8 +53,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 28),
           const Text('Popular in London', style: tH2),
           const SizedBox(height: 14),
-          for (final (i, r) in allRooms.indexed)
-            FadeSlide(index: i, child: RoomCard(r, heroPrefix: 'home')),
+          for (final (i, r) in allRooms.indexed) FadeSlide(index: i, child: RoomCard(r, heroPrefix: 'home')),
         ],
       ),
     );
@@ -144,8 +143,7 @@ class RoomCard extends StatelessWidget {
                     const Icon(Icons.location_on_outlined, size: 17, color: C.muted),
                     const SizedBox(width: 4),
                     Flexible(
-                      child: Text('${room.hotel.name}, ${room.city}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: tSmall),
+                      child: Text('${room.hotel.name}, ${room.city}', maxLines: 1, overflow: TextOverflow.ellipsis, style: tSmall),
                     ),
                   ]),
                 ]),
@@ -269,7 +267,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   selectedColor: C.gold,
                   backgroundColor: C.bg,
                   side: BorderSide.none,
-                  labelStyle: TextStyle(color: sort == o ? Colors.white : C.ink),
+                  labelStyle: const TextStyle(color: C.ink),
                   onSelected: (_) => setSheet(() => sort = o),
                 ),
             ]),
@@ -322,7 +320,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
             const SizedBox(width: 12),
             Stack(clipBehavior: Clip.none, children: [
-              CircleBtn(Icons.tune_rounded, onTap: _openFilters, size: 48, color: C.gold, iconColor: Colors.white),
+              CircleBtn(Icons.tune_rounded, label: 'Filters', onTap: _openFilters, size: 48, color: C.gold, iconColor: C.ink),
               if (filtered)
                 Positioned(
                   right: 0,
@@ -354,7 +352,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     boxShadow: softShadow,
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.calendar_month_outlined, size: 18, color: C.gold),
+                    const Icon(Icons.calendar_month_outlined, size: 18, color: C.goldText),
                     const SizedBox(width: 8),
                     Text(
                       _range == null ? 'Any dates' : '${fmtDate(_range!.start)} – ${fmtDate(_range!.end)}',
@@ -398,7 +396,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: selected ? Colors.white : C.ink,
+                        color: C.ink,
                       )),
                 ),
               );
@@ -441,7 +439,7 @@ class _OfflineBanner extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 onTap: () => AppState.instance.bootstrap(),
                 child: const Row(children: [
-                  Icon(Icons.cloud_off_outlined, color: C.gold, size: 20),
+                  Icon(Icons.cloud_off_outlined, color: C.goldText, size: 20),
                   SizedBox(width: 10),
                   Expanded(child: Text('Offline demo mode. Tap to retry the server.', style: TextStyle(fontSize: 13, color: C.ink))),
                 ]),
