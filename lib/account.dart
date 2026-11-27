@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'auth.dart';
@@ -19,8 +20,7 @@ class NearbyScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('Nearby',
-            trailing: CircleBtn(Icons.search, label: 'Search by map', onTap: () => toast(context, 'Search by map is coming soon'))),
+        const PageHeader('Nearby'),
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
           child: Row(children: [
@@ -229,6 +229,28 @@ class _Tile extends StatelessWidget {
   }
 }
 
+/// Settings switches, saved on the device under `setting.<page>.<name>`.
+class SettingsStore {
+  static String key(String page, String name) => 'setting.$page.$name';
+
+  /// The saved value of each switch, or its default if it was never changed.
+  static Future<Map<String, bool>> load(String page, Map<String, bool> defaults) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return {for (final e in defaults.entries) e.key: p.getBool(key(page, e.key)) ?? e.value};
+    } catch (_) {
+      return {...defaults};
+    }
+  }
+
+  static Future<void> save(String page, String name, bool value) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(key(page, name), value);
+    } catch (_) {}
+  }
+}
+
 class _SwitchPage extends StatefulWidget {
   const _SwitchPage(this.title, this.items);
   final String title;
@@ -238,7 +260,15 @@ class _SwitchPage extends StatefulWidget {
 }
 
 class _SwitchPageState extends State<_SwitchPage> {
-  late final Map<String, bool> _v = {...widget.items};
+  late Map<String, bool> _v = {...widget.items};
+
+  @override
+  void initState() {
+    super.initState();
+    SettingsStore.load(widget.title, widget.items).then((v) {
+      if (mounted) setState(() => _v = v);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -256,7 +286,10 @@ class _SwitchPageState extends State<_SwitchPage> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(e.key, style: const TextStyle(fontSize: 15)),
                     value: e.value,
-                    onChanged: (x) => setState(() => _v[e.key] = x),
+                    onChanged: (x) {
+                      setState(() => _v[e.key] = x);
+                      SettingsStore.save(widget.title, e.key, x);
+                    },
                   ),
               ]),
             ),
