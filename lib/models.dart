@@ -419,6 +419,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Permanently deletes the account and its bookings on the server, then logs out.
+  /// The server asks for the password again; a wrong one throws [ApiException] (401).
+  Future<void> deleteAccount(String password) async {
+    await api.delete('/auth/me', body: {'password': password});
+    logout();
+  }
+
   Future<void> setName(String name) async {
     if (online && account != null) {
       final d = await api.patch('/auth/me', body: {'name': name, 'phone': account!.phone});
