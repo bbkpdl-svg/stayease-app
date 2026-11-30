@@ -15,7 +15,7 @@ class BookingDraft {
   final DateTime checkIn, checkOut;
   final int adults, children, rooms;
 
-  /// The server's price for this stay; null in offline demo mode.
+  /// The server's price for this stay; null in offline mode.
   final Quote? quote;
   int get nights => nightsBetween(checkIn, checkOut);
 
@@ -281,7 +281,7 @@ class _BookingScreenState extends State<BookingScreen> {
         TextButton(onPressed: _loadQuote, child: const Text('Try again', style: TextStyle(color: C.goldText))),
       ]);
     }
-    // Offline demo: only the server knows taxes and fees.
+    // Offline mode: only the server knows taxes and fees.
     return Column(children: [
       _priceRow(stayLabel(d.room.price, d.nights, d.rooms), money(d.roomSubtotal, cents: true)),
       _priceRow('Taxes & fees', 'Shown when online'),
@@ -443,7 +443,7 @@ class _GuestDetailsScreenState extends State<GuestDetailsScreen> {
                   _PayTile(
                     icon: Icons.credit_card,
                     title: 'Credit / debit card',
-                    sub: 'Demo card •••• 4242',
+                    sub: 'Visa, Mastercard or Amex',
                     selected: _pay == 'card',
                     onTap: () => setState(() => _pay = 'card'),
                   ),

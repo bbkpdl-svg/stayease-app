@@ -32,7 +32,6 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: RoomDetailScreen(allRooms.first)));
     await tester.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
-    expect(find.bySemanticsLabel('Call the hotel'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('favourites')), findsOneWidget);
     handle.dispose();
   });

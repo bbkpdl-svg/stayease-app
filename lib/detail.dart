@@ -183,15 +183,6 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: Row(children: [
-          CircleBtn(
-            Icons.phone_outlined,
-            size: 54,
-            color: C.green,
-            iconColor: C.ink,
-            label: 'Call the hotel',
-            onTap: () => toast(context, 'Calling ${r.hotel.name}… (demo)'),
-          ),
-          const SizedBox(width: 14),
           Expanded(
             child: PrimaryButton('Book Now', onPressed: () => Navigator.of(context).push(fadeRoute(BookingScreen(r)))),
           ),
