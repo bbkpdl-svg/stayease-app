@@ -56,6 +56,8 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Unit tests
+        run: npm test
       - run: node scripts/init-db.js
       - run: node scripts/seed.js
       - name: Start API

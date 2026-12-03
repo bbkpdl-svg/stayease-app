@@ -14,6 +14,7 @@ npm run db:init             # creates tables (safe to re-run)
 npm run db:seed             # hotels, rooms, admin user (safe to re-run)
 npm start                   # http://localhost:3000
 npm run smoke               # in a second terminal: end-to-end checks
+npm test                    # unit tests (no database needed)
 ```
 If a stray `node_modules` folder came with the download, delete it before `npm install`.
 
@@ -42,5 +43,8 @@ Send `Authorization: Bearer <token>`. Dates are `YYYY-MM-DD`. Errors look like `
   produce exactly one success (covered by the smoke test).
 - **Pricing is server-side:** nights x price x rooms, +10% tax, +12 service fee, all in `src/pricing.js` (rates in `src/config.js`).
   The app shows the breakdown from `/rooms/:id/quote` and never calculates prices itself. Client totals are ignored.
+- **"Today" is the UK date** (Europe/London, so BST in summer) in both the API (`today()` in `src/validate.js`) and the app
+  (`lib/dates.dart`), whatever timezone the server or phone uses. It decides whether a check-in is in the past and whether a
+  booking can still be cancelled. Tests: `test/today.test.js` here and `test/uk_date_test.dart` in the app.
 - Payment is not integrated: `paymentMethod` is only recorded. Add Stripe or similar before real use.
 - Change the seeded admin password (`ADMIN_PASSWORD`) and use a long random `JWT_SECRET`. Set `CORS_ORIGIN` to your real origin in production.

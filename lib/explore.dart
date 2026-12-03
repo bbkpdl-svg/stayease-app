@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'dates.dart';
 import 'detail.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -198,8 +199,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Future<void> _pickRange() async {
-    final n = DateTime.now();
-    final today = DateTime(n.year, n.month, n.day);
+    final today = ukToday();
     final r = await showDateRangePicker(
       context: context,
       firstDate: today,

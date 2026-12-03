@@ -3,7 +3,17 @@ const { HttpError } = require('./errors');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-const today = () => new Date().toISOString().slice(0, 10);
+// One rule for "today" in the API and the app: the calendar date in the UK
+// (Europe/London), whatever timezone the server runs in. The app uses the
+// same rule in lib/dates.dart.
+const UK_DATE = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+function today(now = new Date()) {
+  const p = Object.fromEntries(UK_DATE.formatToParts(now).map(({ type, value }) => [type, value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
 
 function parseDate(v, field) {
   if (typeof v !== 'string' || !DATE_RE.test(v)) throw new HttpError(400, `${field} must be a date like 2026-12-24`);
