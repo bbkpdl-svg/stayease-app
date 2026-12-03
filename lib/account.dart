@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'auth.dart';
@@ -192,22 +191,10 @@ class SettingsScreen extends StatelessWidget {
                   child: Text(s.account?.email ?? (s.online ? 'Log in to manage your trips' : 'Offline mode'),
                       style: tSmall.copyWith(fontSize: 14))),
               const SizedBox(height: 28),
-              _Tile(Icons.settings, const Color(0xFFF5B38A), 'General Setting',
-                  onTap: () => Navigator.of(context).push(fadeRoute(const SwitchSettingsPage('General Setting', {
-                        'Push notifications': true,
-                        'Price drop alerts': true,
-                        'Email receipts': false,
-                      })))),
               _Tile(Icons.bookmark_border, const Color(0xFF4A9BEB), 'Bookings',
                   badge: s.bookings.length, onTap: () => Navigator.of(context).push(fadeRoute(const BookingsScreen()))),
               _Tile(Icons.favorite, C.pink, 'Favorites',
                   badge: s.favoriteRooms.length, onTap: () => Navigator.of(context).push(fadeRoute(const FavoritesScreen()))),
-              _Tile(Icons.shield_outlined, const Color(0xFF7ED39A), 'Privacy',
-                  onTap: () => Navigator.of(context).push(fadeRoute(const SwitchSettingsPage('Privacy', {
-                        'Share usage data': false,
-                        'Personalised offers': true,
-                        'Show profile to hosts': true,
-                      })))),
               if (s.online && s.account == null)
                 _Tile(Icons.login, C.goldText, 'Log In / Sign Up', onTap: () => Navigator.of(context).push(fadeRoute(const AuthScreen())))
               else
@@ -255,74 +242,6 @@ class _Tile extends StatelessWidget {
               child: Text('$badge', style: const TextStyle(color: C.goldText, fontWeight: FontWeight.w600, fontSize: 13)),
             ),
           const Icon(Icons.chevron_right, color: C.muted),
-        ]),
-      ),
-    );
-  }
-}
-
-/// Storage key for one switch, e.g. `settings.Privacy.Share usage data`.
-String switchSettingKey(String page, String label) => 'settings.$page.$label';
-
-class SwitchSettingsPage extends StatefulWidget {
-  const SwitchSettingsPage(this.title, this.items, {super.key});
-  final String title;
-  final Map<String, bool> items;
-  @override
-  State<SwitchSettingsPage> createState() => _SwitchPageState();
-}
-
-class _SwitchPageState extends State<SwitchSettingsPage> {
-  // Starts from the defaults, then is replaced by any saved choices once loaded.
-  late final Map<String, bool> _v = {...widget.items};
-  SharedPreferences? _prefs;
-
-  String _key(String label) => switchSettingKey(widget.title, label);
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _prefs = prefs;
-      for (final label in widget.items.keys) {
-        _v[label] = prefs.getBool(_key(label)) ?? widget.items[label]!;
-      }
-    });
-  }
-
-  Future<void> _set(String label, bool value) async {
-    setState(() => _v[label] = value);
-    final prefs = _prefs ?? await SharedPreferences.getInstance();
-    await prefs.setBool(_key(label), value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Column(children: [
-          PageHeader(widget.title, back: true),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Panel(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(children: [
-                for (final e in _v.entries)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(e.key, style: const TextStyle(fontSize: 15)),
-                    value: e.value,
-                    onChanged: (x) => _set(e.key, x),
-                  ),
-              ]),
-            ),
-          ),
         ]),
       ),
     );
