@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stayease/dates.dart';
 import 'package:stayease/models.dart';
 
 Map<String, dynamic> _json(String status, DateTime inDay, DateTime outDay) {
@@ -19,8 +20,7 @@ Map<String, dynamic> _json(String status, DateTime inDay, DateTime outDay) {
 }
 
 void main() {
-  final n = DateTime.now();
-  final today = DateTime(n.year, n.month, n.day);
+  final today = ukToday();
   final tomorrow = today.add(const Duration(days: 1));
   final later = today.add(const Duration(days: 3));
 

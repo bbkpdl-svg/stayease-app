@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'dates.dart';
 
 class Hotel {
   const Hotel(this.id, this.name, this.city, this.rating, this.reviews);
@@ -232,10 +233,8 @@ class Booking {
   int get guests => adults + children;
   bool get cancelled => status == 'cancelled';
 
-  static DateTime get _today {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
-  }
+  /// UK date, the same rule the server uses for cancellations.
+  static DateTime get _today => ukToday();
 
   bool get completed => !cancelled && !checkOut.isAfter(_today);
   bool get inProgress => !cancelled && !checkIn.isAfter(_today) && checkOut.isAfter(_today);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'account.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'dates.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -58,9 +59,9 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   void initState() {
     super.initState();
-    final n = DateTime.now();
-    _in = DateTime(n.year, n.month, n.day + 1);
-    _out = DateTime(n.year, n.month, n.day + 3);
+    final today = ukToday();
+    _in = DateTime(today.year, today.month, today.day + 1);
+    _out = DateTime(today.year, today.month, today.day + 3);
     _adults = min(2, widget.room.maxGuests);
     _checkAvail();
     _quoteLoading = _online;
@@ -104,8 +105,7 @@ class _BookingScreenState extends State<BookingScreen> {
   int get _capacity => widget.room.maxGuests * _rooms;
 
   Future<void> _pickDates() async {
-    final n = DateTime.now();
-    final today = DateTime(n.year, n.month, n.day);
+    final today = ukToday();
     final r = await showDateRangePicker(
       context: context,
       firstDate: today,
