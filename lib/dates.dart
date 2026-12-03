@@ -3,8 +3,11 @@
 /// The API uses the same rule in `backend/src/validate.js`.
 library;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 /// Where the current time comes from. Tests replace it to check the
 /// midnight boundary; the app always uses the real clock.
+@visibleForTesting
 DateTime Function() clock = DateTime.now;
 
 /// Today's UK date, as a plain date with no time.

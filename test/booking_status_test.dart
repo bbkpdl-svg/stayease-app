@@ -20,6 +20,9 @@ Map<String, dynamic> _json(String status, DateTime inDay, DateTime outDay) {
 }
 
 void main() {
+  // A fixed clock, so the tests cannot fail by running across midnight.
+  clock = () => DateTime.utc(2026, 12, 3, 12);
+  tearDownAll(() => clock = DateTime.now);
   final today = ukToday();
   final tomorrow = today.add(const Duration(days: 1));
   final later = today.add(const Duration(days: 3));
