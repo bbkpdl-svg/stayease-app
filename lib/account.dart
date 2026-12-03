@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'auth.dart';
@@ -19,8 +20,7 @@ class NearbyScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        PageHeader('Nearby',
-            trailing: CircleBtn(Icons.search, label: 'Search by map', onTap: () => toast(context, 'Search by map is coming soon'))),
+        const PageHeader('Nearby'),
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
           child: Row(children: [
@@ -117,7 +117,7 @@ class SettingsScreen extends StatelessWidget {
         title: const Text('Log out?'),
         content: Text(AppState.instance.account != null
             ? 'You will need to log in again to book.'
-            : 'This demo will reset your bookings and favorites.'),
+            : 'This will reset your bookings and favorites on this device.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
@@ -189,11 +189,11 @@ class SettingsScreen extends StatelessWidget {
               Center(child: Text(s.userName, style: tH2)),
               const SizedBox(height: 4),
               Center(
-                  child: Text(s.account?.email ?? (s.online ? 'Log in to manage your trips' : 'Offline demo mode'),
+                  child: Text(s.account?.email ?? (s.online ? 'Log in to manage your trips' : 'Offline mode'),
                       style: tSmall.copyWith(fontSize: 14))),
               const SizedBox(height: 28),
               _Tile(Icons.settings, const Color(0xFFF5B38A), 'General Setting',
-                  onTap: () => Navigator.of(context).push(fadeRoute(const _SwitchPage('General Setting', {
+                  onTap: () => Navigator.of(context).push(fadeRoute(const SwitchSettingsPage('General Setting', {
                         'Push notifications': true,
                         'Price drop alerts': true,
                         'Email receipts': false,
@@ -203,7 +203,7 @@ class SettingsScreen extends StatelessWidget {
               _Tile(Icons.favorite, C.pink, 'Favorites',
                   badge: s.favoriteRooms.length, onTap: () => Navigator.of(context).push(fadeRoute(const FavoritesScreen()))),
               _Tile(Icons.shield_outlined, const Color(0xFF7ED39A), 'Privacy',
-                  onTap: () => Navigator.of(context).push(fadeRoute(const _SwitchPage('Privacy', {
+                  onTap: () => Navigator.of(context).push(fadeRoute(const SwitchSettingsPage('Privacy', {
                         'Share usage data': false,
                         'Personalised offers': true,
                         'Show profile to hosts': true,
@@ -261,16 +261,46 @@ class _Tile extends StatelessWidget {
   }
 }
 
-class _SwitchPage extends StatefulWidget {
-  const _SwitchPage(this.title, this.items);
+/// Storage key for one switch, e.g. `settings.Privacy.Share usage data`.
+String switchSettingKey(String page, String label) => 'settings.$page.$label';
+
+class SwitchSettingsPage extends StatefulWidget {
+  const SwitchSettingsPage(this.title, this.items, {super.key});
   final String title;
   final Map<String, bool> items;
   @override
-  State<_SwitchPage> createState() => _SwitchPageState();
+  State<SwitchSettingsPage> createState() => _SwitchPageState();
 }
 
-class _SwitchPageState extends State<_SwitchPage> {
+class _SwitchPageState extends State<SwitchSettingsPage> {
+  // Starts from the defaults, then is replaced by any saved choices once loaded.
   late final Map<String, bool> _v = {...widget.items};
+  SharedPreferences? _prefs;
+
+  String _key(String label) => switchSettingKey(widget.title, label);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _prefs = prefs;
+      for (final label in widget.items.keys) {
+        _v[label] = prefs.getBool(_key(label)) ?? widget.items[label]!;
+      }
+    });
+  }
+
+  Future<void> _set(String label, bool value) async {
+    setState(() => _v[label] = value);
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    await prefs.setBool(_key(label), value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +318,7 @@ class _SwitchPageState extends State<_SwitchPage> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(e.key, style: const TextStyle(fontSize: 15)),
                     value: e.value,
-                    onChanged: (x) => setState(() => _v[e.key] = x),
+                    onChanged: (x) => _set(e.key, x),
                   ),
               ]),
             ),

@@ -19,7 +19,7 @@ cd stayease
 flutter run -d edge          # terminal 2: the app
 ```
 
-No backend? The app still runs in "Offline demo mode" with built-in sample data.
+No backend? The app still runs in "Offline mode" with built-in sample data.
 If a stray `backend\node_modules` folder came with the download, delete it first.
 
 Other targets:

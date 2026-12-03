@@ -302,7 +302,7 @@ class AppState extends ChangeNotifier {
   List<Room> get favoriteRooms => allRooms.where((r) => _favs.contains(r.id)).toList();
   bool isFav(String id) => _favs.contains(id);
 
-  /// Loads hotels and rooms from the backend; falls back to built-in sample data (demo mode).
+  /// Loads hotels and rooms from the backend; falls back to built-in sample data (offline mode).
   Future<void> bootstrap() async {
     loading = true;
     notifyListeners();
@@ -497,7 +497,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// The server's price breakdown for the stay, or null in offline demo mode.
+  /// The server's price breakdown for the stay, or null in offline mode.
   /// Throws [ApiException] when the server is reachable but refuses the request.
   Future<Quote?> quote(String roomId, DateTime checkIn, DateTime checkOut, int rooms) async {
     if (!online) return null;
@@ -546,8 +546,8 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return b;
     }
-    // Offline demo: simulate the round trip and keep the booking in memory.
-    // Taxes and fees are only known to the server, so the demo records the room price alone.
+    // Offline mode: simulate the round trip and keep the booking in memory.
+    // Taxes and fees are only known to the server, so offline mode records the room price alone.
     await Future<void>.delayed(const Duration(milliseconds: 900));
     final b = Booking(
       ref: 'SE-${100000 + Random().nextInt(900000)}',

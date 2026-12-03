@@ -5,7 +5,7 @@ import 'models.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// True when the user may continue: already logged in, running offline demo, or just logged in.
+/// True when the user may continue: already logged in, running offline, or just logged in.
 Future<bool> ensureLoggedIn(BuildContext context) async {
   final s = AppState.instance;
   if (!s.online || s.account != null) return true;

@@ -441,7 +441,7 @@ class _OfflineBanner extends StatelessWidget {
                 child: const Row(children: [
                   Icon(Icons.cloud_off_outlined, color: C.goldText, size: 20),
                   SizedBox(width: 10),
-                  Expanded(child: Text('Offline demo mode. Tap to retry the server.', style: TextStyle(fontSize: 13, color: C.ink))),
+                  Expanded(child: Text('Offline mode: showing sample hotels. Tap to retry the server.', style: TextStyle(fontSize: 13, color: C.ink))),
                 ]),
               ),
             ),
