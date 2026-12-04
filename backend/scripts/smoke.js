@@ -33,6 +33,7 @@ const book = (token, roomId, ci, co, extra = {}) =>
   check('lists 10 rooms', all.data.rooms?.length === 10, JSON.stringify(all.data));
   check('filter by type + price', (await api('GET', '/rooms?type=Suite&maxPrice=350')).data.rooms.every((r) => r.type === 'Suite' && r.price <= 350));
   check('invalid sort rejected', (await api('GET', '/rooms?sort=nope')).status === 400);
+  check('oversized body -> 413', (await api('POST', '/auth/login', { body: { email: 'a'.repeat(200000), password: 'x' } })).status === 413);
 
   const email = `u${Date.now()}@example.com`;
   const reg = await api('POST', '/auth/register', { body: { name: 'Sam Tester', email, password: 'password123', phone: '+12345678' } });
