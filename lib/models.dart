@@ -240,6 +240,9 @@ class Booking {
   bool get inProgress => !cancelled && !checkIn.isAfter(_today) && checkOut.isAfter(_today);
   bool get upcoming => !cancelled && checkIn.isAfter(_today);
 
+  /// Still to come or under way; cancelled and past stays are history only.
+  bool get active => upcoming || inProgress;
+
   /// Matches the server rule: guests can cancel only before the check-in date.
   bool get canCancel => upcoming;
 

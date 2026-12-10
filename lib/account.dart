@@ -199,7 +199,7 @@ class SettingsScreen extends StatelessWidget {
                         'Email receipts': false,
                       })))),
               _Tile(Icons.bookmark_border, const Color(0xFF4A9BEB), 'Bookings',
-                  badge: s.bookings.length, onTap: () => Navigator.of(context).push(fadeRoute(const BookingsScreen()))),
+                  badge: s.bookings.where((b) => b.active).length, onTap: () => Navigator.of(context).push(fadeRoute(const BookingsScreen()))),
               _Tile(Icons.favorite, C.pink, 'Favorites',
                   badge: s.favoriteRooms.length, onTap: () => Navigator.of(context).push(fadeRoute(const FavoritesScreen()))),
               _Tile(Icons.shield_outlined, const Color(0xFF7ED39A), 'Privacy',

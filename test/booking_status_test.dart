@@ -51,4 +51,11 @@ void main() {
     expect(b.completed, isTrue);
     expect(b.canCancel, isFalse);
   });
+
+  test('only upcoming and in-progress bookings count as active (Bookings badge)', () {
+    expect(Booking.fromJson(_json('confirmed', tomorrow, later)).active, isTrue);
+    expect(Booking.fromJson(_json('confirmed', today, later)).active, isTrue);
+    expect(Booking.fromJson(_json('cancelled', tomorrow, later)).active, isFalse);
+    expect(Booking.fromJson(_json('confirmed', today.subtract(const Duration(days: 3)), today)).active, isFalse);
+  });
 }
